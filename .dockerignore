@@ -1,0 +1,38 @@
+# 依赖目录
+node_modules
+.pnpm-store
+
+# 构建输出
+.next
+out
+
+# 开发环境文件
+.env.local
+.env.*.local
+.env.development
+.env.test
+
+# 日志
+*.log
+npm-debug.log*
+
+# 编辑器配置
+.vscode
+.idea
+*.swp
+*.swo
+
+# 版本控制
+.git
+.gitignore
+
+# Docker 相关
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml
+
+# 其他
+README.md
+*.md
+!.npmrc
