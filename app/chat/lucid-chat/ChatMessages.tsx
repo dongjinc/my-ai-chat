@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, type RefObject } from "react";
 import { colors } from "./constants";
-import { ThinkBlock, extractReasoning } from "../ThinkBlock";
+import { ThinkBlock, extractReasoning } from "../../components/ThinkBlock";
 
 interface ChatMessagesProps {
   messages: any[];
@@ -87,10 +87,6 @@ export function ChatMessages({
     <div
       ref={containerRef}
       className="flex-1 overflow-y-auto pt-20 pb-48 px-4 sm:px-8 relative"
-      style={{
-        scrollbarWidth: "none",
-        msOverflowStyle: "none",
-      }}
     >
       <div className="max-w-3xl mx-auto space-y-9">
         {messages.length === 0 ? (
@@ -111,14 +107,13 @@ export function ChatMessages({
                 fontFamily: "'Manrope', sans-serif",
               }}
             >
-              Good morning, how can we think today?
+              你好，今天有什么可以帮你的？
             </h1>
             <p
               className="text-center max-w-md"
               style={{ color: colors["on-surface-variant"] }}
             >
-              I&apos;m your AI assistant, ready to help you with analysis,
-              coding, writing, and more.
+              我是你的 AI 助手，可以帮你分析、编程、写作等各种任务。
             </p>
           </div>
         ) : (

@@ -3,8 +3,14 @@
 # 阶段 1: 构建
 FROM node:20-alpine AS builder
 
+# 复制文件
+COPY . .
+
 # 安装 pnpm
 RUN npm install -g pnpm
+
+# 安装相关依赖
+RUN pnpm i
 
 # 构建 Next.js 应用
 RUN pnpm build

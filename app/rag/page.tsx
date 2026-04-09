@@ -6,6 +6,7 @@ import { Markdown } from '../components/Markdown';
 import { ThinkBlock, extractReasoning } from '../components/ThinkBlock';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
+import { useConfirmDialog } from '../components/ConfirmDialog';
 
 interface Session {
   id: string;
@@ -37,6 +38,33 @@ export default function RAGPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [activeTab, setActiveTab] = useState<'chat' | 'documents'>('chat');
+  const [isDragging, setIsDragging] = useState(false);
+  const dragCounterRef = useRef(0);
+
+  // 确认对话框
+  const deleteSessionConfirm = useConfirmDialog({
+    title: '删除会话',
+    description: '确定要删除这个会话吗？会话中的所有文档和聊天记录将被永久删除，此操作无法撤销。',
+    confirmText: '删除',
+    cancelText: '取消',
+    confirmVariant: 'danger',
+  });
+
+  const deleteDocConfirm = useConfirmDialog({
+    title: '删除文档',
+    description: '确定要删除这个文档吗？此操作无法撤销。',
+    confirmText: '删除',
+    cancelText: '取消',
+    confirmVariant: 'danger',
+  });
+
+  const clearChatConfirm = useConfirmDialog({
+    title: '清空聊天记录',
+    description: '确定要清空当前会话的所有聊天记录吗？此操作无法撤销。',
+    confirmText: '清空',
+    cancelText: '取消',
+    confirmVariant: 'warning',
+  });
   
   const [input, setInput] = useState('');
   const [isInputFocused, setIsInputFocused] = useState(false);
@@ -195,7 +223,8 @@ export default function RAGPage() {
   };
 
   const deleteSession = async (id: string) => {
-    if (!confirm('确定删除此会话？')) return;
+    const confirmed = await deleteSessionConfirm.confirm();
+    if (!confirmed) return;
     const res = await fetch(`/api/rag/sessions?id=${id}`, { method: 'DELETE' });
     if (res.ok) {
       // 删除对应的 localStorage 消息
@@ -248,8 +277,7 @@ export default function RAGPage() {
     setIsLoadingDocs(false);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+  const uploadFiles = async (files: FileList | null) => {
     if (!files || !activeSessionId) return;
 
     setIsUploading(true);
@@ -271,8 +299,64 @@ export default function RAGPage() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    await uploadFiles(e.target.files);
+  };
+
+  // 拖拽上传处理 - 使用计数器避免子元素闪烁问题
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current++;
+    if (dragCounterRef.current === 1) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current--;
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    setIsDragging(false);
+    
+    if (isUploading || !activeSessionId) return;
+    
+    const files = e.dataTransfer.files;
+    console.log(files)
+    const allowedTypes = ['.pdf', '.doc', '.docx', '.txt', '.md'];
+    const filteredFiles = Array.from(files).filter(file => {
+      const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+      return allowedTypes.includes(ext);
+    });
+    
+    if (filteredFiles.length === 0) {
+      setUploadError('请上传支持的文件格式：PDF、Word、TXT、Markdown');
+      return;
+    }
+    
+    const dataTransfer = new DataTransfer();
+    filteredFiles.forEach(file => dataTransfer.items.add(file));
+    await uploadFiles(dataTransfer.files);
+  };
+
   const deleteDocument = async (id: string) => {
-    if (!confirm('确定删除？') || !activeSessionId) return;
+    const confirmed = await deleteDocConfirm.confirm();
+    if (!confirmed || !activeSessionId) return;
     await fetch(`/api/rag/documents?sessionId=${activeSessionId}&id=${id}`, { method: 'DELETE' });
     await loadDocuments();
   };
@@ -403,7 +487,7 @@ export default function RAGPage() {
             </div>
 
             <nav className="flex items-center gap-1">
-              <Link href="/" className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">← 返回聊天</Link>
+              <Link href="/chat" className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">← 返回聊天</Link>
               <div className="w-px h-4 bg-gray-300 mx-1" />
               {activeSession && (
                 <>
@@ -411,8 +495,9 @@ export default function RAGPage() {
                   <button onClick={() => setActiveTab('documents')} className={`px-3 py-1.5 text-sm rounded-lg transition-all ${activeTab === 'documents' ? 'bg-green-100 text-green-700 font-medium' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'}`}>文档</button>
                   <div className="w-px h-4 bg-gray-300 mx-1" />
                   <button 
-                    onClick={() => {
-                      if (confirm('确定清空当前会话的聊天记录？')) {
+                    onClick={async () => {
+                      const confirmed = await clearChatConfirm.confirm();
+                      if (confirmed) {
                         setMessages([]);
                         localStorage.removeItem(`rag-messages-${activeSessionId}`);
                       }
@@ -469,10 +554,18 @@ export default function RAGPage() {
                         <div className={`px-4 py-3 rounded-2xl ${m.role === 'user' ? 'bg-blue-500 text-white rounded-br-md' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-md shadow-sm'}`}>
                           {m.role === 'assistant' && (() => {
                             const { reasoning, text, isStreamingReasoning } = extractReasoning(m);
+                            const isLastMessage = i === messages.length - 1;
+                            const isStreamingLast = isLastMessage && status === 'streaming';
+                            
                             return (
                               <>
-                                {reasoning !== null && (
-                                  <ThinkBlock content={reasoning} isStreaming={isStreamingReasoning && i === messages.length - 1 && status === 'streaming'} />
+                                {reasoning && (
+                                  <div className="mb-4">
+                                    <ThinkBlock 
+                                      content={reasoning} 
+                                      isStreaming={isStreamingReasoning && isStreamingLast} 
+                                    />
+                                  </div>
                                 )}
                                 <div className="leading-relaxed">
                                   <Markdown content={text || getMessageContent(m)} />
@@ -490,17 +583,29 @@ export default function RAGPage() {
                     </div>
                   ))}
                   
-                  {isLoading && (
+                  {/* 只在等待 AI 开始响应时显示 loading（最后一条是用户消息） */}
+                  {isLoading && messages[messages.length - 1]?.role === 'user' && (
                     <div className="flex gap-4">
-                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center text-sm text-white">🤖</div>
+                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+                        <svg
+                          className="w-5 h-5 text-green-600 animate-spin"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z"
+                            opacity=".3"
+                          />
+                          <path d="M12 2a10 10 0 0110 10h-2a8 8 0 00-8-8V2z" />
+                        </svg>
+                      </div>
                       <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
                         <div className="flex items-center gap-2">
                           <div className="flex gap-1">
-                            <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                            <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                            <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                            <span className="w-2 h-2 bg-green-500 rounded-full animate-bounce" />
+                            <span className="w-2 h-2 bg-green-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                            <span className="w-2 h-2 bg-green-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
                           </div>
-                          <span className="text-sm text-gray-500">思考中...</span>
                         </div>
                       </div>
                     </div>
@@ -576,7 +681,17 @@ export default function RAGPage() {
             ) : (
               <div className="space-y-6">
                 {/* 上传区域 */}
-                <div onClick={() => !isUploading && fileInputRef.current?.click()} className={`border-2 border-dashed border-gray-300 rounded-2xl p-12 text-center transition-all cursor-pointer group ${isUploading ? 'opacity-60 cursor-not-allowed' : 'hover:border-green-500 hover:bg-green-50/50'}`}>
+                <div 
+                  onClick={() => !isUploading && fileInputRef.current?.click()} 
+                  onDragEnter={handleDragEnter}
+                  onDragLeave={handleDragLeave}
+                  onDragOver={handleDragOver}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all cursor-pointer group ${
+                    isUploading ? 'opacity-60 cursor-not-allowed' : 
+                    isDragging ? 'border-green-500 bg-green-50 scale-[1.02]' : 'border-gray-300 hover:border-green-500 hover:bg-green-50/50'
+                  }`}
+                >
                   <input ref={fileInputRef} type="file" multiple accept=".pdf,.doc,.docx,.txt,.md" onChange={handleFileUpload} disabled={isUploading} className="hidden" />
                   <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
                     {isUploading ? (
@@ -654,6 +769,11 @@ export default function RAGPage() {
           </div>
         </main>
       </div>
+
+      {/* 确认对话框 */}
+      {deleteSessionConfirm.dialog}
+      {deleteDocConfirm.dialog}
+      {clearChatConfirm.dialog}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import {
   updateSession,
   deleteSession,
 } from '@/app/lib/rag-sessions';
+import { createVector } from '@/app/lib/embeddings';
 
 // 获取所有会话
 export async function GET() {
@@ -35,9 +36,9 @@ export async function POST(req: NextRequest) {
   try {
     const { name } = await req.json();
     console.log('[RAG API] 创建会话:', name);
-    
+
     const session = createSession(name || '新会话');
-    
+
     return NextResponse.json({
       session: {
         id: session.id,
@@ -113,7 +114,11 @@ export async function DELETE(req: NextRequest) {
     
     console.log('[RAG API] 删除会话:', id);
     const success = deleteSession(id);
+
+    const vector = await createVector(id)
     
+    await vector.deletePineByDocId(id)
+
     if (!success) {
       return NextResponse.json(
         { error: '会话不存在' },

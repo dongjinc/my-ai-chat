@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { removeDocumentFromSession, getSession } from '@/app/lib/rag-sessions';
+import { createVector } from '@/app/lib/embeddings';
 
 // 获取会话中的文档列表
 export async function GET(req: NextRequest) {
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
     console.log(`[RAG] 获取会话 ${sessionId} 的文档列表`);
     
     const session = getSession(sessionId);
+
     if (!session) {
       return NextResponse.json(
         { error: '会话不存在' },
@@ -25,7 +27,7 @@ export async function GET(req: NextRequest) {
     }
     
     const docs = session.documents;
-    const totalChunks = docs.reduce((sum, d) => sum + d.content.split('\n\n---\n\n').length, 0);
+    const totalChunks = docs.reduce((sum, d) => sum + d.chunks, 0);
 
     return NextResponse.json({
       documents: docs.map(doc => ({
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest) {
         name: doc.name,
         type: doc.metadata.type,
         size: doc.metadata.size,
-        chunks: doc.content.split('\n\n---\n\n').length,
+        chunks: doc.chunks,
         uploadedAt: doc.metadata.uploadedAt,
       })),
       stats: {
@@ -56,6 +58,7 @@ export async function DELETE(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const sessionId = searchParams.get('sessionId');
     const docId = searchParams.get('id');
+    
 
     if (!sessionId || !docId) {
       return NextResponse.json(
@@ -66,6 +69,10 @@ export async function DELETE(req: NextRequest) {
 
     console.log(`[RAG] 从会话 ${sessionId} 删除文档 ${docId}`);
     const success = removeDocumentFromSession(sessionId, docId);
+
+    const vector = await createVector(sessionId!)
+
+    await vector.deletePineByDocId(docId)
 
     if (!success) {
       return NextResponse.json(

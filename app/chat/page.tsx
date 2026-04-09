@@ -2,11 +2,10 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useChat } from "@ai-sdk/react";
-import { Markdown } from "./Markdown";
-import { ThinkBlock, extractReasoning } from "./ThinkBlock";
-import WeatherCard from "./WeatherCard";
-import { ImageDisplay } from "./ImageDisplay";
-import { SearchResults } from "./SearchResults";
+import { Markdown } from "../components/Markdown";
+import WeatherCard from "../components/WeatherCard";
+import { ImageDisplay } from "../components/ImageDisplay";
+import { SearchResults } from "../components/SearchResults";
 import { colors, type ChatSession } from "./lucid-chat/constants";
 import {
   saveSessionMessages,
@@ -586,17 +585,6 @@ export default function LucidChat() {
           --outline-variant: #abadaf;
         }
         
-        .lucid-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        .lucid-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .lucid-scrollbar::-webkit-scrollbar-thumb {
-          background: var(--surface-variant);
-          border-radius: 10px;
-        }
-        
         @keyframes lucid-float {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-5px); }
@@ -644,7 +632,9 @@ export default function LucidChat() {
       />
 
       <main
-        className="md:ml-[260px] min-h-screen flex flex-col"
+        className={`min-h-screen flex flex-col transition-all duration-300 ${
+          sidebarCollapsed ? "md:ml-0" : "md:ml-[260px]"
+        }`}
         style={{ backgroundColor: colors.surface }}
       >
         <ChatHeader

@@ -67,14 +67,14 @@ export function ChatSidebar({
                 fontFamily: "'Manrope', sans-serif",
               }}
             >
-              Lucid Luminary
+              D-Yong AI
             </h1>
-            <p
+            {/* <p
               className="text-[10px] uppercase tracking-widest font-bold opacity-70"
               style={{ color: colors["on-surface-variant"] }}
             >
-              Premium Intelligence
-            </p>
+              越努力，越幸运
+            </p> */}
           </div>
         </div>
 
@@ -267,6 +267,26 @@ export function ChatSidebar({
               />
             </svg>
             <span className="text-[13px] font-medium">知识库</span>
+          </Link>
+          <Link
+            href="/"
+            className="flex items-center gap-3 px-3 py-3 rounded-full cursor-pointer transition-colors hover:bg-white/30"
+            style={{ color: colors["on-surface-variant"] }}
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              />
+            </svg>
+            <span className="text-[13px] font-medium">关于我</span>
           </Link>
         </div>
       </aside>

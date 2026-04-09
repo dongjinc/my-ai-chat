@@ -25,6 +25,7 @@ POST /api/rag/upload
 Content-Type: multipart/form-data
 
 file: <File>
+sessionId: <sessionId>
 ```
 
 支持格式：PDF、Word (doc/docx)、TXT、Markdown
@@ -37,7 +38,8 @@ Content-Type: application/json
 {
   "messages": [
     { "role": "user", "content": "产品的功能是什么？" }
-  ]
+  ],
+  "sessionId": "<sessionId>"
 }
 ```
 
@@ -45,12 +47,44 @@ Content-Type: application/json
 
 ### 3. 获取文档列表
 ```http
-GET /api/rag/documents
+GET /api/rag/documents?sessionId=<sessionId>
 ```
 
 ### 4. 删除文档
 ```http
-DELETE /api/rag/documents?id=<docId>
+DELETE /api/rag/documents?sessionId=<sessionId>&id=<docId>
+```
+
+### 5. 会话管理
+
+#### 获取所有会话
+```http
+GET /api/rag/sessions
+```
+
+#### 创建会话（
+```http
+POST /api/rag/sessions
+Content-Type: application/json
+
+{
+  "name": "我的知识库",
+}
+```
+
+#### 更新会话
+```http
+PATCH /api/rag/sessions?id=<sessionId>
+Content-Type: application/json
+
+{
+  "name": "新名称"
+}
+```
+
+#### 删除会话
+```http
+DELETE /api/rag/sessions?id=<sessionId>
 ```
 
 ## 核心模块
@@ -76,12 +110,22 @@ DELETE /api/rag/documents?id=<docId>
 4. 构建增强提示词
 5. 流式生成回答
 
+## 预置文档
+
+系统支持预置文档功能。将文档放入 `app/rag/` 目录，创建新会话时会自动加载。
+
+当前预置文档：
+- `yong.pdf` - 位于 `app/rag/yong.pdf`
+
+配置预置文档：编辑 `app/lib/preset-documents.ts` 中的 `PRESET_DOCUMENTS` 数组。
+
 ## 使用流程
 
 1. **进入 RAG 页面**: 点击首页导航栏的"知识库"按钮
-2. **上传文档**: 在"文档管理"标签页上传文件
-3. **开始问答**: 切换到"知识问答"标签页提问
-4. **查看结果**: AI 基于文档内容回答
+2. **创建/选择会话**: 每个会话有独立的文档集合
+3. **上传文档** (可选): 预置文档会自动加载，也可在"文档管理"标签页上传更多文件
+4. **开始问答**: 切换到"知识问答"标签页提问
+5. **查看结果**: AI 基于文档内容回答
 
 ## 待优化项
 
@@ -103,10 +147,7 @@ DELETE /api/rag/documents?id=<docId>
 - 本地嵌入模型 (如 BGE、M3E)
 
 ### 3. 文档解析
-建议安装专业解析库：
-```bash
-pnpm add pdf-parse mammoth
-```
+LlamaCloud 解析文档
 
 ### 4. 文本分块策略
 当前使用简单的句子分块，可优化为：

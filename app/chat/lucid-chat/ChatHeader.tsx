@@ -115,7 +115,7 @@ export function ChatHeader({
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
+      {/* <div className="flex items-center gap-3">
         <div
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold"
           style={{
@@ -164,7 +164,7 @@ export function ChatHeader({
             />
           </svg>
         </button>
-      </div>
+      </div> */}
     </header>
   );
 }

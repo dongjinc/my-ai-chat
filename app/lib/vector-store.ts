@@ -6,6 +6,7 @@ export interface VectorDocument {
   name: string;
   content: string;
   embedding: number[];
+  chunks: number;
   metadata: {
     type: string;
     size: string;

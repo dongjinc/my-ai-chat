@@ -6,43 +6,6 @@ export async function parseTextFile(buffer: Buffer): Promise<string> {
   return buffer.toString('utf-8');
 }
 
-// 使用 pdf-parse 解析 PDF
-async function parsePDFWithLibrary(buffer: Buffer): Promise<string | null> {
-  try {
-    console.log('[PDF] 尝试使用 pdf-parse 库...');
-    const pdfParse = require('pdf-parse');
-    console.log('[PDF] pdf-parse 导入成功');
-    
-    const data = await pdfParse(buffer);
-    console.log('[PDF] pdf-parse 解析成功，页数:', data.numpages, '文本长度:', data.text.length);
-    
-    // 检查结果是否包含乱码特征
-    const hasGarbled = /[þÿø]/.test(data.text) || 
-                       data.text.includes('漠橢') || 
-                       data.text.includes('啟瑩');
-    
-    if (hasGarbled) {
-      console.log('[PDF] 警告: pdf-parse 返回的内容是乱码');
-      return null;
-    }
-    
-    // 检查是否包含足够的中文或英文
-    const hasChinese = /[\u4e00-\u9fa5]/.test(data.text);
-    const hasEnglish = /[a-zA-Z]{3,}/.test(data.text);
-    
-    if (!hasChinese && !hasEnglish) {
-      console.log('[PDF] 警告: 解析结果没有可读文本');
-      return null;
-    }
-    
-    console.log('[PDF] pdf-parse 结果预览:', data.text.substring(0, 200));
-    return data.text;
-  } catch (error) {
-    console.error('[PDF] pdf-parse 解析失败:', error);
-    return null;
-  }
-}
-
 // PDF 文本提取
 export async function parsePDF(buffer: Buffer, fileName: string = 'document.pdf'): Promise<string> {
   console.log('[PDF] 开始解析，文件大小:', buffer.length);
@@ -64,13 +27,7 @@ export async function parsePDF(buffer: Buffer, fileName: string = 'document.pdf'
     console.log('[PDF] LlamaCloud 未配置，跳过');
   }
   
-  // 方法 2: 使用 pdf-parse 库
-  const libraryResult = await parsePDFWithLibrary(buffer);
-  if (libraryResult) {
-    return libraryResult;
-  }
-  
-  // 方法 3: 尝试从二进制中提取 UTF-16LE 中文（wkhtmltopdf 常用）
+  // 方法 2: 尝试从二进制中提取 UTF-16LE 中文（wkhtmltopdf 常用）
   const chineseChars: string[] = [];
   for (let i = 0; i < buffer.length - 1; i += 2) {
     const byte1 = buffer[i];
@@ -165,7 +122,7 @@ export async function parseDocument(
     } else if (ext === 'pdf' || mimeType === 'application/pdf') {
       result = await parsePDF(buffer, fileName);
     } else if (ext === 'docx' || ext === 'doc' || mimeType.includes('wordprocessingml')) {
-      result = await parseWord(buffer);
+      result = await parsePDF(buffer, fileName);
     } else if (ext === 'json') {
       try {
         const json = JSON.parse(buffer.toString('utf-8'));
